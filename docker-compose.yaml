@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  # Serviço do db
+  db:
+    image: postgres:15-alpine
+    container_name: speakai_db
+    restart: always
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  # Serviço da api
+  backend:
+    build: ./backend
+    container_name: speakai_backend
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    volumes:
+      - ./backend:/code 
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    depends_on:
+      - db
+
+  frontend:
+    build: ./frontend
+    container_name: speakai_frontend
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
+      # --- ADICIONE ESTAS DUAS LINHAS ---
+      - WATCHPACK_POLLING=true
+      - CHOKIDAR_USEPOLLING=true
+      # ----------------------------------
+    stdin_open: true
+
+  adminer:
+    image: adminer
+    restart: always
+    ports:
+      - "8080:8080" # Vamos acessar em localhost:8080
+
+volumes:
+  postgres_data:
